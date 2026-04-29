@@ -1,30 +1,51 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ImageBackground, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import {
+  View, Text, TextInput, TouchableOpacity,
+  StyleSheet, ImageBackground, KeyboardAvoidingView,
+  Platform, ActivityIndicator, Alert
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDispatch } from 'react-redux';
-import { login } from '../store/slices/authSlice';
 import { useRouter } from 'expo-router';
+import { login } from '../store/slices/authSlice';
+import { auth } from '../config/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { loadUserData } from '../store/slices/movieSlice';
+import { AppDispatch } from '../store';
 import { User, Lock, ArrowRight } from 'lucide-react-native';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     if (!email || !password) {
       alert('Please enter email and password');
       return;
     }
     setLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      dispatch(login({ email, name: 'User' }));
-      setLoading(false);
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      dispatch(login({
+        uid: user.uid,
+        email: user.email,
+        displayName: user.displayName || 'User',
+      }));
+
+      await dispatch(loadUserData(user.uid));
+      Alert.alert('Success', 'Logged in successfully!');
       router.replace('/(tabs)');
-    }, 1500);
+    } catch (error: any) {
+      console.error('Login error:', error.code, error.message);
+      alert(error.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -56,6 +77,7 @@ export default function LoginScreen() {
                   value={email}
                   onChangeText={setEmail}
                   autoCapitalize="none"
+                  keyboardType="email-address"
                 />
               </View>
 
@@ -99,8 +121,8 @@ export default function LoginScreen() {
             </View>
 
             <View style={styles.footer}>
-              <Text style={styles.footerText}>Don&apos;t have an account? </Text>
-              <TouchableOpacity>
+              <Text style={styles.footerText}>Don't have an account? </Text>
+              <TouchableOpacity onPress={() => router.push('/signup')}>
                 <Text style={styles.signupText}>Sign Up</Text>
               </TouchableOpacity>
             </View>
@@ -112,37 +134,14 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  backgroundImage: {
-    flex: 1,
-  },
-  gradient: {
-    flex: 1,
-    padding: 30,
-    justifyContent: 'center',
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  header: {
-    marginBottom: 40,
-  },
-  welcomeText: {
-    fontSize: 40,
-    fontWeight: 'bold',
-    color: '#fff',
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#ccc',
-    marginTop: 10,
-  },
-  form: {
-    gap: 20,
-  },
+  container: { flex: 1 },
+  backgroundImage: { flex: 1 },
+  gradient: { flex: 1, padding: 30, justifyContent: 'center' },
+  content: { flex: 1, justifyContent: 'center' },
+  header: { marginBottom: 40 },
+  welcomeText: { fontSize: 40, fontWeight: 'bold', color: '#fff' },
+  subtitle: { fontSize: 16, color: '#ccc', marginTop: 10 },
+  form: { gap: 20 },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -153,27 +152,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
   },
-  inputIcon: {
-    marginRight: 10,
-  },
-  input: {
-    flex: 1,
-    color: '#fff',
-    fontSize: 16,
-  },
-  forgotPassword: {
-    alignSelf: 'flex-end',
-  },
-  forgotText: {
-    color: '#3A86FF',
-    fontSize: 14,
-  },
-  loginButton: {
-    height: 60,
-    borderRadius: 15,
-    overflow: 'hidden',
-    marginTop: 20,
-  },
+  inputIcon: { marginRight: 10 },
+  input: { flex: 1, color: '#fff', fontSize: 16 },
+  forgotPassword: { alignSelf: 'flex-end' },
+  forgotText: { color: '#3A86FF', fontSize: 14 },
+  loginButton: { height: 60, borderRadius: 15, overflow: 'hidden', marginTop: 20 },
   buttonGradient: {
     flex: 1,
     flexDirection: 'row',
@@ -181,23 +164,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  buttonText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: 40,
-  },
-  footerText: {
-    color: '#ccc',
-    fontSize: 14,
-  },
-  signupText: {
-    color: '#3A86FF',
-    fontWeight: 'bold',
-    fontSize: 14,
-  },
+  buttonText: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
+  footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 40 },
+  footerText: { color: '#ccc', fontSize: 14 },
+  signupText: { color: '#3A86FF', fontWeight: 'bold', fontSize: 14 },
 });

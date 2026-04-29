@@ -16,7 +16,7 @@ const MovieRow: React.FC<MovieRowProps> = ({ movies }) => {
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.container}
     >
-      {movies.map((movie) => (
+      {movies?.map((movie) => (
         <TouchableOpacity 
           key={movie.id} 
           style={styles.movieCard} 

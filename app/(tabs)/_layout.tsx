@@ -1,7 +1,8 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { View, TouchableOpacity, StyleSheet, Platform } from 'react-native';
-import { Home, Search, History, User, Scan } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Home, Search, Heart, User, Scan, History } from 'lucide-react-native';
 
 const CustomTabBarButton = ({ children, onPress }: any) => (
   <TouchableOpacity
@@ -13,14 +14,18 @@ const CustomTabBarButton = ({ children, onPress }: any) => (
     }}
     onPress={onPress}
   >
-    <View style={{
-      width: 65,
-      height: 65,
-      borderRadius: 32.5,
-      backgroundColor: '#3A86FF',
-    }}>
+    <LinearGradient
+      colors={['#3A86FF', '#8338EC']}
+      style={{
+        width: 65,
+        height: 65,
+        borderRadius: 32.5,
+        justifyContent: 'center',
+        alignItems: 'center',
+      }}
+    >
       {children}
-    </View>
+    </LinearGradient>
   </TouchableOpacity>
 );
 
@@ -38,6 +43,8 @@ export default function TabLayout() {
           paddingBottom: Platform.OS === 'ios' ? 30 : 10,
           borderTopWidth: 0,
           backgroundColor: '#fff',
+          borderTopLeftRadius: 20,
+          borderTopRightRadius: 20,
           ...styles.shadow
         },
       }}>
@@ -66,10 +73,10 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="history"
+        name="favorites"
         options={{
-          title: 'History',
-          tabBarIcon: ({ color }) => <History size={24} color={color} />,
+          title: 'Favorites',
+          tabBarIcon: ({ color }) => <Heart size={24} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -77,6 +84,12 @@ export default function TabLayout() {
         options={{
           title: 'Profile',
           tabBarIcon: ({ color }) => <User size={24} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          href: null, // Hide from tab bar but keep for navigation if needed
         }}
       />
     </Tabs>

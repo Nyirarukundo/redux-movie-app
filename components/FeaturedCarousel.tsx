@@ -1,7 +1,7 @@
-import React from 'react';
-import { View, Text, ScrollView, ImageBackground, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, FlatList, ImageBackground, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { IMAGE_BASE_URL, Movie, toggleFavorite } from '../store/slices/movieSlice';
+import { IMAGE_BASE_URL, Movie, toggleFavoriteAsync } from '../store/slices/movieSlice';
 import { useRouter } from 'expo-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '../store';
@@ -12,68 +12,86 @@ const ITEM_WIDTH = width * 0.85;
 
 interface FeaturedCarouselProps {
   items: Movie[];
+  autoIndex?: number;
 }
 
-const FeaturedCarousel: React.FC<FeaturedCarouselProps> = ({ items }) => {
+const FeaturedCarousel: React.FC<FeaturedCarouselProps> = ({ items, autoIndex = 0 }) => {
   const router = useRouter();
   const dispatch = useDispatch();
+  const flatListRef = useRef<FlatList>(null);
   const { favorites } = useSelector((state: RootState) => state.movies);
+
+  useEffect(() => {
+    if (items.length > 0 && flatListRef.current) {
+      flatListRef.current.scrollToIndex({
+        index: autoIndex % items.length,
+        animated: true,
+      });
+    }
+  }, [autoIndex, items.length]);
 
   if (!items || items.length === 0) return null;
 
+  const renderItem = ({ item }: { item: Movie }) => {
+    const isFavorite = favorites.some((f) => f.id === item.id);
+    return (
+      <TouchableOpacity 
+        activeOpacity={0.9} 
+        style={styles.cardContainer}
+        onPress={() => router.push(`/movie/${item.id}`)}
+      >
+        <ImageBackground
+          source={{ uri: `${IMAGE_BASE_URL}${item.poster_path}` }}
+          style={styles.image}
+          imageStyle={{ borderRadius: 30 }}
+        >
+          <LinearGradient
+            colors={['transparent', 'rgba(0,0,0,0.8)']}
+            style={styles.gradient}
+          >
+            <View style={styles.content}>
+              <Text style={styles.title} numberOfLines={2}>{item.title || item.name}</Text>
+              <View style={styles.footerRow}>
+                <View style={styles.badgeContainer}>
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>EN 3D</Text>
+                  </View>
+                  <Text style={styles.ratingText}>⭐ {item.vote_average.toFixed(1)}</Text>
+                </View>
+                <TouchableOpacity 
+                  style={styles.heartButton} 
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    dispatch(toggleFavoriteAsync(item) as any);
+                  }}
+                >
+                  <Heart size={24} color={isFavorite ? '#FF4D6D' : '#fff'} fill={isFavorite ? '#FF4D6D' : 'transparent'} />
+                </TouchableOpacity>
+              </View>
+            </View>
+          </LinearGradient>
+        </ImageBackground>
+      </TouchableOpacity>
+    );
+  };
+
   return (
-    <ScrollView
+    <FlatList
+      ref={flatListRef}
+      data={items}
       horizontal
-      pagingEnabled
+      renderItem={renderItem}
+      keyExtractor={(item) => item.id.toString()}
       showsHorizontalScrollIndicator={false}
       snapToInterval={ITEM_WIDTH + 20}
       decelerationRate="fast"
       contentContainerStyle={styles.container}
-    >
-      {items.map((item) => {
-        const isFavorite = favorites.some((f) => f.id === item.id);
-        return (
-          <TouchableOpacity 
-            key={item.id} 
-            activeOpacity={0.9} 
-            style={styles.cardContainer}
-            onPress={() => router.push(`/movie/${item.id}`)}
-          >
-            <ImageBackground
-              source={{ uri: `${IMAGE_BASE_URL}${item.poster_path}` }}
-              style={styles.image}
-              imageStyle={{ borderRadius: 30 }}
-            >
-              <LinearGradient
-                colors={['transparent', 'rgba(0,0,0,0.8)']}
-                style={styles.gradient}
-              >
-                <View style={styles.content}>
-                  <Text style={styles.title} numberOfLines={2}>{item.title || item.name}</Text>
-                  <View style={styles.footerRow}>
-                    <View style={styles.badgeContainer}>
-                      <View style={styles.badge}>
-                        <Text style={styles.badgeText}>EN 3D</Text>
-                      </View>
-                      <Text style={styles.ratingText}>⭐ {item.vote_average.toFixed(1)}</Text>
-                    </View>
-                    <TouchableOpacity 
-                      style={styles.heartButton} 
-                      onPress={(e) => {
-                        e.stopPropagation();
-                        dispatch(toggleFavorite(item));
-                      }}
-                    >
-                      <Heart size={24} color={isFavorite ? '#FF4D6D' : '#fff'} fill={isFavorite ? '#FF4D6D' : 'transparent'} />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              </LinearGradient>
-            </ImageBackground>
-          </TouchableOpacity>
-        );
+      getItemLayout={(data, index) => ({
+        length: ITEM_WIDTH + 20,
+        offset: (ITEM_WIDTH + 20) * index,
+        index,
       })}
-    </ScrollView>
+    />
   );
 };
 

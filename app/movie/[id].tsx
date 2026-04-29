@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, ActivityIn
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { AppDispatch, RootState } from '../../store';
-import { fetchMovieDetails, fetchMovieCredits, toggleFavorite, IMAGE_BASE_URL, clearSelectedMovie } from '../../store/slices/movieSlice';
+import { fetchMovieDetails, fetchMovieCredits, fetchRelatedMovies, toggleFavoriteAsync, addToWatchedAsync, IMAGE_BASE_URL, clearSelectedMovie } from '../../store/slices/movieSlice';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Play, Heart, ChevronLeft, Star, Clock } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,12 +14,13 @@ export default function MovieDetailsScreen() {
   const { id } = useLocalSearchParams();
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
-  const { selectedMovie, selectedMovieCredits, favorites } = useSelector((state: RootState) => state.movies);
+  const { selectedMovie, selectedMovieCredits, relatedMovies, favorites } = useSelector((state: RootState) => state.movies);
 
   useEffect(() => {
     if (id) {
       dispatch(fetchMovieDetails(Number(id)));
       dispatch(fetchMovieCredits(Number(id)));
+      dispatch(fetchRelatedMovies(Number(id)));
     }
     return () => {
       dispatch(clearSelectedMovie());
@@ -35,6 +36,11 @@ export default function MovieDetailsScreen() {
   }
 
   const isFavorite = favorites.some((m) => m.id === selectedMovie.id);
+
+  const handleWatchNow = () => {
+    dispatch(addToWatchedAsync(selectedMovie) as any);
+    alert('Starting movie playback...');
+  };
 
   return (
     <View style={styles.container}>
@@ -54,7 +60,7 @@ export default function MovieDetailsScreen() {
             <TouchableOpacity onPress={() => router.back()} style={styles.iconButton}>
               <ChevronLeft size={28} color="#fff" />
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => dispatch(toggleFavorite(selectedMovie))} style={styles.iconButton}>
+            <TouchableOpacity onPress={() => dispatch(toggleFavoriteAsync(selectedMovie) as any)} style={styles.iconButton}>
               <Heart size={28} color={isFavorite ? '#FF4D6D' : '#fff'} fill={isFavorite ? '#FF4D6D' : 'transparent'} />
             </TouchableOpacity>
           </SafeAreaView>
@@ -77,7 +83,7 @@ export default function MovieDetailsScreen() {
 
         {/* Action Button */}
         <View style={styles.actions}>
-          <TouchableOpacity style={styles.playButton}>
+          <TouchableOpacity style={styles.playButton} onPress={handleWatchNow}>
             <LinearGradient
               colors={['#3A86FF', '#8338EC']}
               start={{ x: 0, y: 0 }}
@@ -85,7 +91,7 @@ export default function MovieDetailsScreen() {
               style={styles.playGradient}
             >
               <Play size={24} color="#fff" fill="#fff" />
-              <Text style={styles.playText}>Play Now</Text>
+              <Text style={styles.playText}>Watch Now</Text>
             </LinearGradient>
           </TouchableOpacity>
         </View>
@@ -112,6 +118,27 @@ export default function MovieDetailsScreen() {
             ))}
           </ScrollView>
         </View>
+        {/* Related Movies Section */}
+        {relatedMovies.length > 0 && (
+          <View style={styles.contentSection}>
+            <Text style={styles.sectionTitle}>Related Movies</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.castList}>
+                  {relatedMovies?.map((movie) => (
+                    <TouchableOpacity 
+                      key={movie.id} 
+                      style={styles.relatedCard}
+                      onPress={() => router.push(`/movie/${movie.id}`)}
+                    >
+                      <Image
+                        source={{ uri: `${IMAGE_BASE_URL}${movie.poster_path}` }}
+                        style={styles.relatedImage}
+                      />
+                      <Text style={styles.castName} numberOfLines={1}>{movie.title || movie.name}</Text>
+                    </TouchableOpacity>
+                  ))}
+            </ScrollView>
+          </View>
+        )}
 
         <View style={{ height: 50 }} />
       </ScrollView>
@@ -256,5 +283,15 @@ const styles = StyleSheet.create({
     fontSize: 10,
     textAlign: 'center',
     marginTop: 2,
+  },
+  relatedCard: {
+    width: 100,
+    marginRight: 20,
+  },
+  relatedImage: {
+    width: 100,
+    height: 150,
+    borderRadius: 15,
+    marginBottom: 8,
   },
 });

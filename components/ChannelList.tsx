@@ -13,7 +13,7 @@ const ChannelList: React.FC<ChannelListProps> = ({ channels }) => {
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.container}
     >
-      {channels.map((channel) => (
+      {channels?.map((channel) => (
         <TouchableOpacity key={channel.id} style={styles.channelCard} activeOpacity={0.7}>
           <View style={styles.logoContainer}>
             <Image
